@@ -25,7 +25,7 @@
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji"; color: var(--text); background: var(--bg); }
 
     /* Layout */
-    .container { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .container { min-width:0; max-width: 1000px; margin: 2rem auto; padding: 0 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
     h1, h2 { margin: 0 0 .5rem 0; }
     .muted { color: var(--muted); }
@@ -34,7 +34,7 @@
     .tabs { max-width: 1000px; margin: 1rem auto .25rem; padding: 0 1rem; display: flex; gap: 8px; border-bottom: 1px solid var(--border); }
     .tab { flex: 1; padding: 10px 12px; cursor: pointer; border: none; background: var(--brand-weak); border-radius: 10px 10px 0 0; font-weight: 600; }
     .tab.active { background: var(--card); }
-    .tab-content { display: none; }
+    .tab-content { display: none; min-width:0; }
     .tab-content.active { display: block; }
 
     /* Controls */
@@ -60,7 +60,7 @@
     /* Draw tab */
     .pad-header { display:flex; align-items:center; justify-content:space-between; margin-top:.5rem; gap:.75rem; flex-wrap:wrap; }
     .pad-controls { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-    .pad-viewport { position:relative; width:100%; height:65vh; margin-top:.75rem; overflow:auto; overscroll-behavior:contain; border:1px solid var(--border); border-radius:12px; background:#fff; -webkit-overflow-scrolling:touch; touch-action:none; }
+    .pad-viewport { min-width:0; max-width:100%; contain:inline-size; position:relative; width:100%; height:65vh; margin-top:.75rem; overflow:auto; overscroll-behavior:contain; border:1px solid var(--border); border-radius:12px; background:#fff; -webkit-overflow-scrolling:touch; touch-action:none; }
     .pad-viewport.hand-mode { touch-action:none; cursor:grab; }
     .pad-viewport.hand-mode.dragging { cursor:grabbing; }
     #scratchpad { display:block; background:#fff; touch-action:none; user-select:none; -webkit-user-select:none; cursor:crosshair; }
@@ -181,7 +181,7 @@
     <div id="draw" class="tab-content" role="tabpanel" aria-labelledby="Draw">
       <section class="card">
         <h2 style="margin-top:0">Drawing Pad</h2>
-        <div class="muted">Use your mouse or finger to draw. Great for working out problems.</div>
+        <div class="muted">Use your mouse or finger to draw. Use 🖐️ to move around the larger canvas, then ✏️ to continue writing.</div>
         <div class="pad-header">
           <div class="pad-controls">
             <div class="size-wrap">
@@ -191,7 +191,7 @@
             </div>
             <div class="tool-toggle" role="group" aria-label="Drawing tool">
               <button id="penToolBtn" class="secondary active" type="button" aria-pressed="true" title="Draw">✏️</button>
-              <button id="eraserToolBtn" class="secondary" type="button" aria-pressed="false" title="Eraser" aria-label="Eraser">🔴</button>
+              <button id="eraserToolBtn" class="secondary" type="button" aria-pressed="false" title="Eraser" aria-label="Eraser">🧹</button>
               <button id="panToolBtn" class="secondary" type="button" aria-pressed="false" title="Move canvas">🖐️</button>
             </div>
             <div id="eraserSizeWrap" class="eraser-size-wrap">
@@ -569,7 +569,7 @@
     let panStart = null;
 
     function setupCanvasContext() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
@@ -578,7 +578,7 @@
     }
 
     function setCanvasCssSize(width, height) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       padCssWidth = Math.max(1, Math.round(width));
       padCssHeight = Math.max(1, Math.round(height));
       canvas.style.width = padCssWidth + "px";
@@ -606,6 +606,17 @@
     // Compatibility hook used when the Draw tab becomes visible.
     function resizeCanvasToCSS() {
       if (!padReady) initExpandableCanvas();
+      if (!padReady || padViewport.clientWidth < 2) return;
+      const w = Math.max(padCssWidth, padViewport.clientWidth * 3);
+      const h = Math.max(padCssHeight, padViewport.clientHeight * 3);
+      if (w === padCssWidth && h === padCssHeight) return;
+      const old = snapshotCanvas();
+      const oldW = padCssWidth, oldH = padCssHeight;
+      const left = padViewport.scrollLeft, top = padViewport.scrollTop;
+      setCanvasCssSize(w, h);
+      ctx.drawImage(old, 0, 0, oldW, oldH);
+      padViewport.scrollLeft = left;
+      padViewport.scrollTop = top;
     }
 
     function snapshotCanvas() {
@@ -764,6 +775,7 @@
         requestAnimationFrame(() => {
           padViewport.scrollLeft = saved.scrollLeft || 0;
           padViewport.scrollTop = saved.scrollTop || 0;
+          resizeCanvasToCSS();
         });
       };
       image.onerror = () => { forgetSavedPad(); };
