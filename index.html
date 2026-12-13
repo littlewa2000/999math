@@ -157,14 +157,14 @@
 
         <div id="normalAnswerRow" class="row">
           <label for="answer" class="muted" style="width:70px">Answer</label>
-          <input id="answer" type="number" inputmode="numeric" min="0" max="999" placeholder="0–999" />
+          <input id="answer" type="number" inputmode="numeric" min="0" max="999" />
         </div>
 
         <div id="divisionAnswerRow" class="row div-answer-row">
           <label for="quotientAnswer" class="muted" style="width:70px">Quotient</label>
-          <input id="quotientAnswer" type="number" inputmode="numeric" min="0" placeholder="商數" />
+          <input id="quotientAnswer" type="number" inputmode="numeric" min="0" />
           <label for="remainderAnswer" class="muted">Remainder</label>
-          <input id="remainderAnswer" type="number" inputmode="numeric" min="0" placeholder="餘數" />
+          <input id="remainderAnswer" type="number" inputmode="numeric" min="0" />
         </div>
 
         <div class="row">
@@ -517,15 +517,12 @@
       else if (current.op === "÷") {
         quotientAnswerEl.min = "0";
         quotientAnswerEl.max = String(maxDividend);
-        quotientAnswerEl.placeholder = "商數";
         remainderAnswerEl.min = "0";
         remainderAnswerEl.max = String(Math.max(0, maxDivisor - 1));
-        remainderAnswerEl.placeholder = "餘數";
         return;
       } else maxAnswer = maxN;
       answerEl.min = "0";
       answerEl.max = String(maxAnswer);
-      answerEl.placeholder = `0–${maxAnswer}`;
     }
 
     // ---------------------------
